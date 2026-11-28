@@ -1,6 +1,6 @@
 # Roteamento Multimodal Intrabairro — Biblioteca de Grafos (Técnicas de Programação Avançada)
 
-Alunos: Kaiva Silverio Gums,
+Alunos: Kaiva Gums, Caio Rangel, João Victor Araujo
 
 Dado um bairro modelado como malha viária (recorte de Jardim Camburi, Vitória/ES) e dois locais *P* e *Q*,
 o sistema calcula a rota de menor tempo em três modalidades — **a pé**, **a pé + ônibus** e **bicicleta** —,
