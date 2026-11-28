@@ -3,9 +3,9 @@ package dominio;
 public class Local implements ILocal {
     private final String id;
     private final String nome;
-    private double latitude;
-    private double longitude;
-    private TipoLocal tipo;
+    private final double latitude;
+    private final double longitude;
+    private final TipoLocal tipo;
     private static final double METROS_POR_GRAU_LAT = 111_320.0;
     private static final double METROS_POR_GRAU_LON = 104_430.0; // 111 320 × cos(20,26°)
 
@@ -47,5 +47,29 @@ public class Local implements ILocal {
         double dy = (outro.getLatitude()  - this.latitude)  * METROS_POR_GRAU_LAT;
         double dx = (outro.getLongitude() - this.longitude) * METROS_POR_GRAU_LON;
         return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    /**
+     * Dois locais são iguais quando têm o mesmo id — o grafo procura vértices por
+     * {@code equals}, então objetos distintos com o mesmo id representam o mesmo lugar.
+     * Aceita qualquer {@link ILocal}, não só {@code Local}.
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof ILocal)) return false;
+        return id.equals(((ILocal) o).getId());
+    }
+
+    /** Coerente com {@link #equals(Object)}: depende só do id. */
+    @Override
+    public int hashCode() {
+        return id.hashCode();
+    }
+
+    /** Nome legível seguido do id, usado na busca em largura e nas mensagens. */
+    @Override
+    public String toString() {
+        return nome + " [" + id + "]";
     }
 }

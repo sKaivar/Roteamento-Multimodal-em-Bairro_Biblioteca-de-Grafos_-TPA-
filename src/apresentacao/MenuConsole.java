@@ -14,6 +14,8 @@ import servico.IConstrutorGrafos;
 import servico.IModeloCusto;
 import servico.IServicoMapa;
 import servico.IServicoRotas;
+import servico.ConstrutorGrafos;
+import servico.ModeloCusto;
 import servico.RestricaoTempo;
 import servico.ServicoMapa;
 import servico.ServicoRotas;
@@ -131,13 +133,21 @@ public class MenuConsole {
         System.out.println("Arquivo de entrada: " + caminhoArquivo);
 
         try {
-            this.mapa = new RepositorioMapaArquivo().carregar(caminhoArquivo);
-            if (servicoMapa instanceof ServicoMapa) {
-                ((ServicoMapa) servicoMapa).setMapa(this.mapa);
-            }
-            System.out.println("Mapa lido com sucesso: " + mapa.getLocais().tamanho() + " locais.");
+            IMapa mapaLido = new RepositorioMapaArquivo().carregar(caminhoArquivo);
+            System.out.println("Mapa lido com sucesso: " + mapaLido.getLocais().tamanho() + " locais.");
+
+            // Constrói os quatro grafos (pesos em minutos) e entrega-os aos serviços
+            IModeloCusto modelo = new ModeloCusto();
+            IConstrutorGrafos construtor = new ConstrutorGrafos(modelo);
+            IGrafo<ILocal> pedestre = construtor.construirPedestre(mapaLido);
+            IGrafo<ILocal> ciclista = construtor.construirCiclista(mapaLido);
+            IGrafo<ILocal> onibus = construtor.construirOnibus(mapaLido);
+            IGrafo<ILocal> composto = construtor.construirComposto(pedestre, onibus);
+
+            configurarServicos(mapaLido, construtor, modelo, pedestre, ciclista, onibus, composto);
+            System.out.println("Grafos construídos. Use a opção 1 para ver os tamanhos.");
         } catch (Exception e) {
-            System.out.println("Aviso: " + e.getMessage());
+            System.out.println("Erro ao carregar o mapa: " + e.getMessage());
         }
     }
 

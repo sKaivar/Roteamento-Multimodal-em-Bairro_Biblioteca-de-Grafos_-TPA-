@@ -4,6 +4,7 @@ import dominio.ILinhaOnibus;
 import dominio.ILocal;
 import dominio.IMapa;
 import dominio.LinhaOnibus;
+import dominio.Local;
 import dominio.SentidoBicicleta;
 import dominio.TipoLocal;
 import dominio.Trecho;
@@ -221,7 +222,7 @@ public class ServicoMapa implements IServicoMapa {
             novoId = "L" + (++contadorLocaisNovos);
         } while (buscarLocalPorId(novoId) != null);
 
-        ILocal novoLocal = new LocalSimples(novoId, nome.trim(), latitude, longitude, TipoLocal.INTERESSE);
+        ILocal novoLocal = new Local(novoId, nome.trim(), latitude, longitude, TipoLocal.INTERESSE);
 
         // Adiciona aos grafos básicos
         if (grafoPedestre != null) {
@@ -248,6 +249,17 @@ public class ServicoMapa implements IServicoMapa {
                 grafoPedestre.adicionarVertice(maisProximo);
                 grafoPedestre.adicionarAresta(novoLocal, maisProximo, tempoMinutos, "Acesso a pe");
 
+                // O acesso também vale para a bicicleta (nos dois sentidos), como nos locais de
+                // interesse do arquivo; sem isso, a modalidade III nunca alcançaria o local novo.
+                boolean ligouBicicleta = false;
+                if (grafoCiclista != null) {
+                    float tempoBici = modeloCusto.tempoBicicleta(distancia, false);
+                    grafoCiclista.adicionarVertice(maisProximo);
+                    grafoCiclista.adicionarAresta(novoLocal, maisProximo, tempoBici, "Acesso a pe");
+                    grafoCiclista.adicionarAresta(maisProximo, novoLocal, tempoBici, "Acesso a pe");
+                    ligouBicicleta = true;
+                }
+
                 if (mapa != null) {
                     mapa.adicionarTrecho(new Trecho(
                             novoLocal,
@@ -255,7 +267,7 @@ public class ServicoMapa implements IServicoMapa {
                             distancia,
                             "Acesso a pe",
                             true,
-                            SentidoBicicleta.NENHUM,
+                            ligouBicicleta ? SentidoBicicleta.AMBOS : SentidoBicicleta.NENHUM,
                             false
                     ));
                 }
@@ -396,7 +408,7 @@ public class ServicoMapa implements IServicoMapa {
             double latOrigem = (paradaOrigem != null) ? paradaOrigem.getLatitude() : 0.0;
             double lonOrigem = (paradaOrigem != null) ? paradaOrigem.getLongitude() : 0.0;
 
-            localVerticeOrigem = new LocalSimples(
+            localVerticeOrigem = new Local(
                     idVerticeOrigem,
                     nomeOrigem,
                     latOrigem,
@@ -414,7 +426,7 @@ public class ServicoMapa implements IServicoMapa {
             double latDestino = (paradaDestino != null) ? paradaDestino.getLatitude() : 0.0;
             double lonDestino = (paradaDestino != null) ? paradaDestino.getLongitude() : 0.0;
 
-            localVerticeDestino = new LocalSimples(
+            localVerticeDestino = new Local(
                     idVerticeDestino,
                     nomeDestino,
                     latDestino,
@@ -531,79 +543,5 @@ public class ServicoMapa implements IServicoMapa {
         }
 
         return maisProximo;
-    }
-
-    // Classe simples para representar locais criados em tempo de execução
-    private static class LocalSimples implements ILocal {
-
-        private final String id;
-        private final String nome;
-        private final double latitude;
-        private final double longitude;
-        private final TipoLocal tipo;
-
-        private static final double METROS_POR_GRAU_LAT = 111_320.0;
-        private static final double METROS_POR_GRAU_LON = 104_430.0;
-
-        public LocalSimples(String id, String nome, double latitude, double longitude, TipoLocal tipo) {
-            this.id = id;
-            this.nome = nome;
-            this.latitude = latitude;
-            this.longitude = longitude;
-            this.tipo = tipo;
-        }
-
-        @Override
-        public String getId() {
-            return id;
-        }
-
-        @Override
-        public String getNome() {
-            return nome;
-        }
-
-        @Override
-        public double getLatitude() {
-            return latitude;
-        }
-
-        @Override
-        public double getLongitude() {
-            return longitude;
-        }
-
-        @Override
-        public TipoLocal getTipo() {
-            return tipo;
-        }
-
-        @Override
-        public double distanciaMetros(ILocal outro) {
-            if (outro == null) {
-                return 0.0;
-            }
-            double dy = (outro.getLatitude() - this.latitude) * METROS_POR_GRAU_LAT;
-            double dx = (outro.getLongitude() - this.longitude) * METROS_POR_GRAU_LON;
-            return Math.sqrt(dx * dx + dy * dy);
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (this == o) return true;
-            if (!(o instanceof ILocal)) return false;
-            ILocal that = (ILocal) o;
-            return id != null && id.equalsIgnoreCase(that.getId());
-        }
-
-        @Override
-        public int hashCode() {
-            return (id != null) ? id.toLowerCase().hashCode() : 0;
-        }
-
-        @Override
-        public String toString() {
-            return nome + " [" + id + "]";
-        }
     }
 }
